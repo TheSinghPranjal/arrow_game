@@ -50,14 +50,16 @@ class DifficultyParams {
   final double longArrowChance;
 
   /// Same tuning with a different accepted arrow-count range.
-  DifficultyParams withRange((int, int) range) => DifficultyParams(
+  DifficultyParams withRange((int, int) range) => copyWith(arrowRange: range);
+
+  DifficultyParams copyWith({(int, int)? arrowRange, double? minFill}) => DifficultyParams(
     minLength: minLength,
     maxLength: maxLength,
     straightBias: straightBias,
     orderNoise: orderNoise,
     outwardBias: outwardBias,
-    minFill: minFill,
-    arrowRange: range,
+    minFill: minFill ?? this.minFill,
+    arrowRange: arrowRange ?? this.arrowRange,
     longArrowChance: longArrowChance,
   );
 

@@ -51,7 +51,34 @@ void main() {
       final (lo, hi) = l.params.arrowRange;
       expect(l.arrows.length, inInclusiveRange(lo, hi), reason: names[i]);
     }
-    expect(levelDefinitions.length, 150);
+    expect(levelDefinitions.length, 650);
+  });
+
+  test('levels 151–650 are fully covered picture, letter and classic boards', () {
+    final types = <ShapeType>{};
+    for (var n = 151; n <= 650; n++) {
+      final l = repo.level(n);
+      types.add(l.shapeType);
+      expect(l.coveredCellCount, l.maskCellCount, reason: 'level $n ${l.name}');
+      expect(l.gridRows, lessThanOrEqualTo(20), reason: 'level $n');
+      expect(l.gridColumns, lessThanOrEqualTo(16), reason: 'level $n');
+    }
+    expect(types, containsAll([ShapeType.elephant, ShapeType.house, ShapeType.car, ShapeType.letter]));
+    final letters = {
+      for (var n = 151; n <= 650; n++)
+        if (levelDefinitions[n - 1].shape.type == ShapeType.letter) levelDefinitions[n - 1].shape.variant % 26,
+    };
+    expect(letters.length, 26, reason: 'every letter A–Z appears');
+    expect(levelDefinitions.skip(150).map((d) => d.name).toSet().length, 500, reason: 'unique names');
+  });
+
+  test('later levels have bigger boards with long arrows', () {
+    final early = repo.level(151), late = repo.level(648);
+    expect(late.maskCellCount, greaterThan(early.maskCellCount));
+    final longest = [
+      for (var n = 600; n <= 650; n++) repo.level(n).arrows.map((a) => a.length).reduce((a, b) => a > b ? a : b),
+    ].reduce((a, b) => a > b ? a : b);
+    expect(longest, greaterThanOrEqualTo(20));
   });
 
   test('level 19 is the twisty filled Circuit board (Easy)', () {

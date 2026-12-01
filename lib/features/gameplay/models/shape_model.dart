@@ -20,7 +20,34 @@ enum ShapeType {
   spiral('Spiral'),
   doubleHeart('Double Heart'),
   doubleDiamond('Double Diamond'),
-  tiers('Tiers');
+  tiers('Tiers'),
+  // Picture silhouettes (levels 151+). Odd variants are mirrored; variants
+  // 2–3 add interior details (windows, eyes, …).
+  house('House'),
+  car('Car'),
+  elephant('Elephant'),
+  teddy('Teddy'),
+  cat('Cat'),
+  fish('Fish'),
+  tree('Tree'),
+  mushroom('Mushroom'),
+  bell('Bell'),
+  rocket('Rocket'),
+  apple('Apple'),
+  crown('Crown'),
+  mug('Mug'),
+  umbrella('Umbrella'),
+  ghost('Ghost'),
+  turtle('Turtle'),
+  bird('Bird'),
+  castle('Castle'),
+  boat('Boat'),
+  bulb('Bulb'),
+  hourglass('Hourglass'),
+  bone('Bone'),
+
+  /// A capital letter; the variant selects A–Z.
+  letter('Letter');
 
   const ShapeType(this.label);
   final String label;

@@ -197,8 +197,298 @@ abstract final class ShapeUtils {
           final t = (r / b - theta) / (2 * math.pi);
           return t - t.floorToDouble() < 0.62;
         };
+      case ShapeType.letter:
+        return _glyph(_letters[v % _letters.length]);
+      case ShapeType.house ||
+          ShapeType.car ||
+          ShapeType.elephant ||
+          ShapeType.teddy ||
+          ShapeType.cat ||
+          ShapeType.fish ||
+          ShapeType.tree ||
+          ShapeType.mushroom ||
+          ShapeType.bell ||
+          ShapeType.rocket ||
+          ShapeType.apple ||
+          ShapeType.crown ||
+          ShapeType.mug ||
+          ShapeType.umbrella ||
+          ShapeType.ghost ||
+          ShapeType.turtle ||
+          ShapeType.bird ||
+          ShapeType.castle ||
+          ShapeType.boat ||
+          ShapeType.bulb ||
+          ShapeType.hourglass ||
+          ShapeType.bone:
+        final mirror = v.isOdd;
+        final detail = (v ~/ 2).isOdd;
+        final f = _picture(t, detail);
+        return mirror ? (x, y) => f(-x, y) : f;
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Picture silhouettes. [detail] punches interior holes (windows, eyes, …).
+
+  static bool _poly(double x, double y, List<(double, double)> pts) => _pointInPoly(x, y, pts);
+
+  static bool _circ(double x, double y, double cx, double cy, double r) => _sq(x - cx) + _sq(y - cy) <= r * r;
+
+  static bool _box(double x, double y, double x0, double y0, double x1, double y1) =>
+      x >= x0 && x <= x1 && y >= y0 && y <= y1;
+
+  static bool Function(double, double) _picture(ShapeType t, bool detail) {
+    switch (t) {
+      case ShapeType.house:
+        return (x, y) {
+          final roof = y >= -1 && y <= -0.1 && x.abs() <= (y + 1.05) * 1.1;
+          final chimney = _box(x, y, 0.45, -0.85, 0.68, -0.3);
+          final body = _box(x, y, -0.82, -0.15, 0.82, 1);
+          final door = _box(x, y, -0.18, 0.42, 0.18, 1.01);
+          final windows = detail && (_box(x.abs(), y, 0.36, 0.0, 0.64, 0.28) || _circ(x, y, 0, -0.45, 0.13));
+          return (roof || chimney || body) && !door && !windows;
+        };
+      case ShapeType.car:
+        return (x, y) {
+          final cabin = _poly(x, y, [(-0.55, -0.95), (0.3, -0.95), (0.68, -0.15), (-0.82, -0.15)]);
+          final body = _superellipse(x / 1.0, (y - 0.2) / 0.42, 4);
+          final wheels = _circ(x, y, -0.55, 0.62, 0.36) || _circ(x, y, 0.55, 0.62, 0.36);
+          final windows =
+              detail &&
+              (_poly(x, y, [(-0.5, -0.78), (-0.15, -0.78), (-0.15, -0.3), (-0.62, -0.3)]) ||
+                  _poly(x, y, [(0.0, -0.78), (0.25, -0.78), (0.47, -0.3), (0.0, -0.3)]));
+          return (cabin || body || wheels) && !windows;
+        };
+      case ShapeType.elephant:
+        return (x, y) {
+          final body = _ellipse(x - 0.2, y + 0.05, 0.72, 0.55);
+          final head = _circ(x, y, -0.55, -0.4, 0.42);
+          final ear = _ellipse(x + 0.28, y + 0.35, 0.3, 0.42);
+          final trunk = _box(x, y, -1, -0.35, -0.78, 0.75) || _box(x, y, -1, 0.6, -0.65, 0.82);
+          final legs =
+              _box(x, y, -0.38, 0.2, -0.08, 1) || _box(x, y, 0.08, 0.2, 0.36, 1) || _box(x, y, 0.52, 0.2, 0.82, 1);
+          final tail = _box(x, y, 0.88, -0.15, 1, 0.3);
+          final eye = detail && _circ(x, y, -0.68, -0.55, 0.09);
+          return (body || head || ear || trunk || legs || tail) && !eye;
+        };
+      case ShapeType.teddy:
+        return (x, y) {
+          final head = _ellipse(x, y - 0.18, 0.9, 0.82);
+          final ears = _circ(x.abs(), y, 0.68, -0.66, 0.32);
+          final eyes = detail && (_circ(x.abs(), y, 0.32, 0.0, 0.12) || _ellipse(x, y - 0.45, 0.16, 0.1));
+          return (head || ears) && !eyes;
+        };
+      case ShapeType.cat:
+        return (x, y) {
+          final head = _ellipse(x, y - 0.25, 0.92, 0.72);
+          final ears = _poly(x.abs(), y, [(0.22, -0.25), (0.72, -1), (0.95, -0.15)]);
+          final eyes = detail && _ellipse(x.abs() - 0.38, y - 0.12, 0.12, 0.18);
+          return (head || ears) && !eyes;
+        };
+      case ShapeType.fish:
+        return (x, y) {
+          final body = _ellipse(x + 0.18, y, 0.72, 0.62);
+          final tail = _poly(x, y, [(0.38, 0), (1, -0.72), (0.85, 0), (1, 0.72)]);
+          final fin = _poly(x, y, [(-0.3, -0.5), (0.1, -0.9), (0.25, -0.45)]);
+          final eye = detail && _circ(x, y, -0.55, -0.12, 0.12);
+          return (body || tail || fin) && !eye;
+        };
+      case ShapeType.tree:
+        return (x, y) {
+          bool tier(double apex, double base, double hw) =>
+              y >= apex && y <= base && x.abs() <= hw * (y - apex) / (base - apex) + 0.08;
+          final leaves = tier(-1, -0.4, 0.55) || tier(-0.68, 0.08, 0.78) || tier(-0.3, 0.55, 1.0);
+          final trunk = _box(x.abs(), y, 0, 0.5, 0.2, 1);
+          return leaves || trunk;
+        };
+      case ShapeType.mushroom:
+        return (x, y) {
+          final cap = y <= 0.02 && _ellipse(x, y - 0.02, 1, 1.02);
+          final stem = y >= -0.05 && y <= 1 && x.abs() <= 0.34 + 0.06 * y;
+          final spots = detail && (_circ(x, y, 0, -0.62, 0.16) || _circ(x.abs(), y, 0.55, -0.3, 0.14));
+          return (cap || stem) && !spots;
+        };
+      case ShapeType.bell:
+        return (x, y) {
+          final dome = y >= -0.78 && y <= 0.62 && x.abs() <= 0.28 + 0.62 * math.pow((y + 0.78) / 1.4, 0.55);
+          final rim = _box(x.abs(), y, 0, 0.55, 1, 0.74);
+          final clapper = _circ(x, y, 0, 0.86, 0.15);
+          final loop = _box(x.abs(), y, 0, -1, 0.16, -0.7);
+          final band = detail && _box(x.abs(), y, 0, 0.18, 0.62, 0.3);
+          return (dome || rim || clapper || loop) && !band;
+        };
+      case ShapeType.rocket:
+        return (x, y) {
+          final nose = y >= -1 && y <= -0.35 && x.abs() <= 0.4 * math.sqrt((y + 1) / 0.65);
+          final body = _box(x.abs(), y, 0, -0.36, 0.4, 0.62);
+          final fins = _poly(x.abs(), y, [(0.38, 0.05), (0.92, 0.62), (0.92, 0.95), (0.38, 0.62)]);
+          final nozzle = _box(x.abs(), y, 0, 0.6, 0.24, 0.9);
+          final window = detail && _circ(x, y, 0, -0.18, 0.16);
+          return (nose || body || fins || nozzle) && !window;
+        };
+      case ShapeType.apple:
+        return (x, y) {
+          final fruit = _circ(x.abs(), y, 0.3, 0.2, 0.7) && y <= 0.92;
+          final stem = _box(x, y, -0.06, -1, 0.1, -0.2);
+          final leaf = _ellipse(x - 0.36, y + 0.72, 0.28, 0.13);
+          final dent = _circ(x.abs() - 0.22, y, 0, -0.5, 0.1);
+          final shine = detail && _ellipse(x + 0.42, y - 0.02, 0.1, 0.22);
+          return (fruit || stem || leaf) && !dent && !shine;
+        };
+      case ShapeType.crown:
+        return (x, y) {
+          const spikes = 5;
+          const period = 1.84 / (spikes - 1);
+          final d = ((x + 0.92) % period - period / 2).abs(); // distance to valley
+          final edge = -0.95 + (1 - d / (period / 2)) * 1.0; // spike tips at -0.95
+          final top = x.abs() <= 0.92 && y >= edge && y <= 0.3;
+          final base = _box(x.abs(), y, 0, 0.25, 0.92, 0.95);
+          final jewels = detail && _circ(x.abs() % 0.6, y, 0.3, 0.6, 0.13);
+          return (top || base) && !jewels;
+        };
+      case ShapeType.mug:
+        return (x, y) {
+          final cup = _box(x, y, -1, -0.75, 0.42, 1);
+          final r = math.sqrt(_sq(x - 0.42) + _sq(y - 0.1));
+          final handle = x >= 0.42 && r >= 0.26 && r <= 0.56;
+          final steam = detail && _box(x, y, -0.35, -1, -0.15, -0.85);
+          return cup || handle || steam;
+        };
+      case ShapeType.umbrella:
+        return (x, y) {
+          final canopy = y <= 0 && _ellipse(x, y, 1, 0.95) && !_circ(x.abs(), y, 0.5, 0.06, 0.2);
+          final shaft = _box(x, y, -0.07, -0.05, 0.1, 0.72);
+          final r = math.sqrt(_sq(x + 0.2) + _sq(y - 0.72));
+          final hook = y >= 0.72 && r >= 0.12 && r <= 0.3;
+          final tip = _box(x, y, -0.06, -1, 0.09, -0.85);
+          return canopy || shaft || hook || tip;
+        };
+      case ShapeType.ghost:
+        return (x, y) {
+          final dome = y <= -0.15 && _circ(x, y, 0, -0.15, 0.85);
+          final body = x.abs() <= 0.85 && y >= -0.2 && y <= 0.78 + 0.2 * math.cos(x * math.pi * 2.4);
+          final eyes = detail && _ellipse(x.abs() - 0.32, y + 0.25, 0.13, 0.2);
+          return (dome || body) && !eyes;
+        };
+      case ShapeType.turtle:
+        return (x, y) {
+          final shell = y <= 0.3 && _ellipse(x + 0.08, y - 0.3, 0.76, 1.12);
+          final rim = _box(x, y, -0.92, 0.18, 0.75, 0.45);
+          final head = _circ(x, y, 0.82, 0.08, 0.2) || _box(x, y, 0.6, 0.05, 0.85, 0.32);
+          final legs = _box(x, y, -0.68, 0.4, -0.38, 0.85) || _box(x, y, 0.22, 0.4, 0.52, 0.85);
+          final tail = _poly(x, y, [(-0.85, 0.2), (-1, 0.42), (-0.82, 0.4)]);
+          final plates = detail && _circ(x + 0.08, y + 0.15, 0, 0, 0.14);
+          return (shell || rim || head || legs || tail) && !plates;
+        };
+      case ShapeType.bird:
+        return (x, y) {
+          final body = _ellipse(x + 0.05, y - 0.15, 0.62, 0.48);
+          final head = _circ(x, y, 0.48, -0.38, 0.32);
+          final beak = _poly(x, y, [(0.75, -0.52), (1, -0.38), (0.75, -0.25)]);
+          final tail = _poly(x, y, [(-0.45, 0.0), (-1, -0.45), (-1, -0.05), (-0.55, 0.32)]);
+          final legs = _box(x, y, -0.15, 0.55, 0.0, 1) || _box(x, y, 0.15, 0.55, 0.3, 1);
+          final eye = detail && _circ(x, y, 0.55, -0.45, 0.09);
+          return (body || head || beak || tail || legs) && !eye;
+        };
+      case ShapeType.castle:
+        return (x, y) {
+          bool crenel(double x0, double x1, double top) {
+            if (x < x0 || x > x1) return false;
+            if (y >= top + 0.16) return true;
+            final k = ((x - x0) / ((x1 - x0) / 5)).floor();
+            return y >= top && k.isEven;
+          }
+
+          final wall = _box(x.abs(), y, 0, -0.2, 0.85, 1) || crenel(-0.85, 0.85, -0.35);
+          final towers = crenel(-1, -0.55, -0.82) || crenel(0.55, 1, -0.82);
+          final keep = crenel(-0.3, 0.3, -1);
+          final gate = y >= 0.5 && (x.abs() <= 0.2 || _circ(x, y, 0, 0.5, 0.2));
+          final slits = detail && _box(x.abs(), y, 0.72, -0.4, 0.84, -0.1);
+          return (wall || towers || keep) && !gate && !slits;
+        };
+      case ShapeType.boat:
+        return (x, y) {
+          final hull = y >= 0.38 && y <= 0.9 && x.abs() <= 1 - (y - 0.38) * 0.65;
+          final mast = _box(x, y, -0.06, -1, 0.08, 0.4);
+          final sail = _poly(x, y, [(0.24, -0.96), (0.24, 0.24), (0.9, 0.24)]);
+          final jib = _poly(x, y, [(-0.2, -0.72), (-0.2, 0.24), (-0.78, 0.24)]);
+          final portholes = detail && _circ(x.abs(), y, 0.45, 0.6, 0.1);
+          return (hull || mast || sail || jib) && !portholes;
+        };
+      case ShapeType.bulb:
+        return (x, y) {
+          final globe = _circ(x, y, 0, -0.3, 0.7);
+          final neck = y >= 0.15 && y <= 0.6 && x.abs() <= 0.42 - (y - 0.15) * 0.3;
+          final base = _box(x.abs(), y, 0, 0.55, 0.3, 0.9) || _box(x.abs(), y, 0, 0.88, 0.16, 1);
+          final filament = detail && _box(x.abs(), y, 0, -0.4, 0.1, 0.1);
+          return (globe || neck || base) && !filament;
+        };
+      case ShapeType.hourglass:
+        return (x, y) {
+          final glass = y.abs() <= 0.82 && x.abs() <= 0.16 + 0.68 * y.abs();
+          final caps = _box(x.abs(), y.abs(), 0, 0.8, 0.95, 1);
+          final hollow = detail && y.abs() >= 0.3 && y.abs() <= 0.62 && x.abs() <= 0.68 * y.abs() - 0.12;
+          return (glass || caps) && !hollow;
+        };
+      case ShapeType.bone:
+        return (x, y) {
+          final shaft = _box(x.abs(), y.abs(), 0, 0, 0.72, 0.24);
+          final knobs = _circ(x.abs(), y.abs(), 0.72, 0.3, 0.3);
+          final notch = detail && _box(x.abs(), y.abs(), 0, 0, 0.4, 0.08);
+          return (shaft || knobs) && !notch;
+        };
+      default:
+        return (x, y) => false;
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Letters: a 5×7 bitmap font whose strokes are slightly thickened so
+  // diagonals stay connected when sampled onto a grid.
+
+  static bool Function(double, double) _glyph(List<String> rows) {
+    const w = 5, h = 7, grow = 0.2;
+    bool on(int r, int c) => r >= 0 && r < h && c >= 0 && c < w && rows[r][c] == '#';
+    return (x, y) {
+      final px = (x + 1) / 2 * w, py = (y + 1) / 2 * h;
+      for (final dy in const [-grow, 0.0, grow]) {
+        for (final dx in const [-grow, 0.0, grow]) {
+          if (on((py + dy).floor(), (px + dx).floor())) return true;
+        }
+      }
+      return false;
+    };
+  }
+
+  static const List<List<String>> _letters = [
+    ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], // A
+    ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'], // B
+    ['.####', '#....', '#....', '#....', '#....', '#....', '.####'], // C
+    ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'], // D
+    ['#####', '#....', '#....', '####.', '#....', '#....', '#####'], // E
+    ['#####', '#....', '#....', '####.', '#....', '#....', '#....'], // F
+    ['.####', '#....', '#....', '#.###', '#...#', '#...#', '.###.'], // G
+    ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'], // H
+    ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '#####'], // I
+    ['..###', '...#.', '...#.', '...#.', '#..#.', '#..#.', '.##..'], // J
+    ['#...#', '#..#.', '#.#..', '##...', '#.#..', '#..#.', '#...#'], // K
+    ['#....', '#....', '#....', '#....', '#....', '#....', '#####'], // L
+    ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'], // M
+    ['#...#', '##..#', '##..#', '#.#.#', '#..##', '#..##', '#...#'], // N
+    ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], // O
+    ['####.', '#...#', '#...#', '####.', '#....', '#....', '#....'], // P
+    ['.###.', '#...#', '#...#', '#...#', '#.#.#', '#..#.', '.##.#'], // Q
+    ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'], // R
+    ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'], // S
+    ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'], // T
+    ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'], // U
+    ['#...#', '#...#', '#...#', '#...#', '#...#', '.#.#.', '..#..'], // V
+    ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'], // W
+    ['#...#', '#...#', '.#.#.', '..#..', '.#.#.', '#...#', '#...#'], // X
+    ['#...#', '#...#', '.#.#.', '..#..', '..#..', '..#..', '..#..'], // Y
+    ['#####', '....#', '...#.', '..#..', '.#...', '#....', '#####'], // Z
+  ];
 
   static double _sq(double v) => v * v;
 

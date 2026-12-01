@@ -1,3 +1,4 @@
+import 'package:arrow_game/core/constants/game_constants.dart';
 import 'package:arrow_game/app/app.dart';
 import 'package:arrow_game/features/gameplay/engine/game_controller.dart';
 import 'package:arrow_game/features/progression/progress_repository.dart';
@@ -83,6 +84,6 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.text('Levels'));
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('0/150'), findsOneWidget);
+    expect(find.text('0/${GameConstants.totalLevels}'), findsOneWidget);
   });
 }

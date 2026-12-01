@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import '../../core/utils/shape_utils.dart';
 import '../gameplay/models/level_model.dart';
 import '../gameplay/models/shape_model.dart';
@@ -790,6 +792,246 @@ const List<_Design> _designs = [
   _Design('Double Heart II', ShapeType.doubleHeart, variant: 1, colFrac: 0.9),
 ];
 
+// -----------------------------------------------------------------------------
+// Levels 151–650: picture, letter and classic silhouettes densely packed with
+// long winding arrows. Each level pairs a subject with a style from its tier;
+// boards and arrows grow steadily toward level 650.
+
+/// Easy "Ribbon": long, gently winding arrows that mostly face outward.
+const _ribbonParams = DifficultyParams(
+  minLength: 3,
+  maxLength: 10,
+  straightBias: 0.4,
+  orderNoise: 0.2,
+  outwardBias: 0.7,
+  minFill: 0.95,
+  arrowRange: (10, 40),
+  longArrowChance: 0.05,
+);
+
+/// Medium "Serpent": long snaking arrows that curl around each other.
+const _serpentParams = DifficultyParams(
+  minLength: 3,
+  maxLength: 14,
+  straightBias: 0.2,
+  orderNoise: 0.5,
+  outwardBias: 0.4,
+  minFill: 0.95,
+  arrowRange: (20, 60),
+  longArrowChance: 0.06,
+);
+
+/// Hard "Labyrinth": very long maze-like arrows weaving through the shape.
+const _labyrinthParams = DifficultyParams(
+  minLength: 3,
+  maxLength: 24,
+  straightBias: 0.35,
+  orderNoise: 0.75,
+  outwardBias: 0.28,
+  minFill: 0.95,
+  arrowRange: (24, 70),
+  longArrowChance: 0.1,
+);
+
+/// Hard "Rails": long straight runs with notched bends, stacked tightly.
+const _railsParams = DifficultyParams(
+  minLength: 2,
+  maxLength: 18,
+  straightBias: 0.75,
+  orderNoise: 0.7,
+  outwardBias: 0.3,
+  minFill: 0.95,
+  arrowRange: (24, 70),
+  longArrowChance: 0.2,
+);
+
+typedef _Style = (String name, DifficultyParams params, double avgLen);
+
+const List<_Style> _easyStyles = [
+  ('Ribbon', _ribbonParams, 5.0),
+  ('Zigzag', _zigzagParams, 4.5),
+  ('Snakes', _snakesParams, 4.0),
+  ('Circuit', _circuitParams, 4.9),
+  ('Bullseye', _bullseyeParams, 3.3),
+  ('Steps', _stepsParams, 3.0),
+];
+
+const List<_Style> _mediumStyles = [
+  ('Serpent', _serpentParams, 5.5),
+  ('Maze', _mazeParams, 4.0),
+  ('Switchback', _switchbackParams, 4.5),
+  ('Tangle', _tangleParams, 3.2),
+  ('Nested', _nestedParams, 4.7),
+  ('Hooks', _hooksParams, 3.4),
+  ('Crossroads', _crossroadsParams, 3.1),
+  ('Hive', _hiveParams, 3.0),
+];
+
+const List<_Style> _hardStyles = [
+  ('Labyrinth', _labyrinthParams, 6.0),
+  ('Grand Maze', _grandMazeParams, 4.9),
+  ('Rails', _railsParams, 5.5),
+  ('Citadel', _citadelParams, 4.8),
+  ('Long Haul', _longHaulParams, 5.0),
+  ('Corridors', _corridorParams, 4.0),
+  ('Frame', _frameParams, 4.0),
+  ('Gridlock', _gridlockParams, 3.8),
+  ('Bastion', _bastionParams, 4.1),
+];
+
+/// A silhouette used by the generated levels: its shape, the variants to
+/// cycle through, and its natural height/width ratio.
+typedef _Subject = (String name, ShapeType type, List<int> variants, double aspect);
+
+const _pictureVariants = [0, 1, 2, 3];
+const _letterAspect = 1.36;
+
+const List<_Subject> _subjects = [
+  ('Elephant', ShapeType.elephant, _pictureVariants, 0.85),
+  ('House', ShapeType.house, _pictureVariants, 1.0),
+  ('Car', ShapeType.car, _pictureVariants, 0.7),
+  ('Teddy', ShapeType.teddy, [0, 2], 0.95),
+  ('Cat', ShapeType.cat, [0, 2], 1.0),
+  ('Fish', ShapeType.fish, _pictureVariants, 0.72),
+  ('Tree', ShapeType.tree, [0, 1], 1.15),
+  ('Mushroom', ShapeType.mushroom, [0, 2], 1.0),
+  ('Bell', ShapeType.bell, [0, 2], 1.05),
+  ('Rocket', ShapeType.rocket, [0, 2], 1.25),
+  ('Apple', ShapeType.apple, _pictureVariants, 1.0),
+  ('Crown', ShapeType.crown, [0, 2], 0.85),
+  ('Mug', ShapeType.mug, _pictureVariants, 0.95),
+  ('Umbrella', ShapeType.umbrella, [0, 1], 1.05),
+  ('Ghost', ShapeType.ghost, [0, 2], 1.1),
+  ('Turtle', ShapeType.turtle, _pictureVariants, 0.75),
+  ('Bird', ShapeType.bird, _pictureVariants, 0.9),
+  ('Castle', ShapeType.castle, [0, 2], 0.95),
+  ('Boat', ShapeType.boat, _pictureVariants, 0.95),
+  ('Bulb', ShapeType.bulb, [0, 2], 1.3),
+  ('Hourglass', ShapeType.hourglass, [0, 2], 1.25),
+  ('Bone', ShapeType.bone, [0, 2], 0.55),
+  // Letters: each slot walks through its own run of the alphabet.
+  ('Letter', ShapeType.letter, [0, 6, 12, 18, 24], _letterAspect),
+  ('Letter', ShapeType.letter, [1, 7, 13, 19, 25], _letterAspect),
+  ('Letter', ShapeType.letter, [2, 8, 14, 20], _letterAspect),
+  ('Letter', ShapeType.letter, [3, 9, 15, 21], _letterAspect),
+  ('Letter', ShapeType.letter, [4, 10, 16, 22], _letterAspect),
+  ('Letter', ShapeType.letter, [5, 11, 17, 23], _letterAspect),
+  // Classic silhouettes, now as big dense boards.
+  ('Heart', ShapeType.heart, [0, 1, 3], 1.0),
+  ('Circle', ShapeType.circle, [0, 1, 2], 1.0),
+  ('Star', ShapeType.star, [0, 1, 2], 1.0),
+  ('Diamond', ShapeType.diamond, [0, 2, 3], 1.1),
+  ('Hexagon', ShapeType.hexagon, [0, 1, 2], 1.0),
+  ('Shield', ShapeType.shield, [0, 1, 2], 1.1),
+  ('Butterfly', ShapeType.butterfly, [0, 1, 2], 0.9),
+  ('Flower', ShapeType.flower, [0, 1, 3], 1.0),
+  ('Cloud', ShapeType.cloud, [0, 1, 2], 0.75),
+  ('Square', ShapeType.square, [1, 2], 1.0),
+  ('Oval', ShapeType.oval, [0, 2, 3], 0.8),
+  ('Pentagon', ShapeType.pentagon, [0, 1], 1.0),
+  ('Cross', ShapeType.cross, [0, 1, 2], 1.0),
+  ('Arrow', ShapeType.arrow, [0, 1, 2], 1.1),
+  ('Double Heart', ShapeType.doubleHeart, [0, 1], 0.7),
+  ('Triangle', ShapeType.triangle, [0, 1], 0.9),
+];
+
+const _firstSeriesLevel = 151;
+const _lastSeriesLevel = 650;
+
+/// Board edge range (start → end of the series) per tier.
+const _seriesEdge = {Difficulty.easy: (13, 16), Difficulty.medium: (14, 18), Difficulty.hard: (15, 20)};
+const _maxRows = 20, _maxCols = 16;
+
+/// Per-level seed salts that pick a layout meeting the fill/arrow targets
+/// (found by scanning; most levels need none).
+const Map<int, int> _seriesSalt = {
+  153: 1,
+  262: 4,
+  276: 1,
+  348: 1,
+  452: 1,
+  473: 4,
+  474: 1,
+  494: 1,
+  515: 1,
+  523: 1,
+  567: 1,
+  570: 1,
+  581: 1,
+  591: 3,
+  594: 1,
+  603: 1,
+  615: 3,
+  623: 2,
+  639: 2,
+  645: 11,
+  646: 6,
+};
+
+/// Small deterministic LCG so the subject order is stable across builds.
+List<int> _shuffled(int n, int seed) {
+  final order = List.generate(n, (i) => i);
+  var s = seed;
+  for (var i = n - 1; i > 0; i--) {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    final j = s % (i + 1);
+    final t = order[i];
+    order[i] = order[j];
+    order[j] = t;
+  }
+  return order;
+}
+
+String _roman(int n) => const ['', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n.clamp(0, 9)];
+
+List<_Design> _seriesDesigns() {
+  final designs = <_Design>[];
+  final tierCount = {for (final d in Difficulty.values) d: 0};
+  final nameCount = <String, int>{};
+  final useCount = List.filled(_subjects.length, 0);
+  var order = <int>[];
+  var round = 0;
+  for (var n = _firstSeriesLevel; n <= _lastSeriesLevel; n++) {
+    if (order.isEmpty) order = _shuffled(_subjects.length, 0xA77 + round++ * 31);
+    final si = order.removeAt(0);
+    final (subjectName, type, variants, aspect) = _subjects[si];
+    final variant = variants[useCount[si]++ % variants.length];
+
+    final tier = Difficulty.forLevel(n);
+    final styles = switch (tier) {
+      Difficulty.easy => _easyStyles,
+      Difficulty.medium => _mediumStyles,
+      Difficulty.hard => _hardStyles,
+    };
+    final k = tierCount[tier]!;
+    tierCount[tier] = k + 1;
+    final (styleName, params, baseLen) = styles[(k + k ~/ styles.length) % styles.length];
+
+    final t = (n - _firstSeriesLevel) / (_lastSeriesLevel - _firstSeriesLevel);
+    final (e0, e1) = _seriesEdge[tier]!;
+    final edge = e0 + (e1 - e0) * t;
+    final rows = (aspect >= 1 ? edge : edge * aspect).round().clamp(6, _maxRows);
+    final cols = (aspect >= 1 ? edge / aspect : edge).round().clamp(6, _maxCols);
+    final avgLen = math.min(baseLen * (1 + 0.3 * t), params.maxLength * 0.6);
+
+    final subject = type == ShapeType.letter ? 'Letter ${String.fromCharCode(65 + variant % 26)}' : subjectName;
+    final base = '$subject $styleName';
+    final dup = nameCount[base] = (nameCount[base] ?? 0) + 1;
+    designs.add(
+      _Design(
+        dup == 1 ? base : '$base ${_roman(dup)}',
+        type,
+        variant: variant,
+        fixedSize: (rows, cols),
+        params: params.copyWith(minFill: 0.95),
+        avgLen: avgLen,
+        seedSalt: _seriesSalt[n] ?? 0,
+      ),
+    );
+  }
+  return designs;
+}
+
 LevelDefinition _build(int levelNumber, _Design d) {
   final tier = Difficulty.forLevel(levelNumber);
   final base = _baseSize[tier]!;
@@ -841,6 +1083,6 @@ List<_Design> _arrange(List<_Design> designs) {
 /// All levels in play order. Difficulty is derived from the level number
 /// ((n - 1) % 3 → Easy / Medium / Hard).
 final List<LevelDefinition> levelDefinitions = () {
-  final ordered = _arrange(_designs);
+  final ordered = [..._arrange(_designs), ..._seriesDesigns()];
   return List<LevelDefinition>.unmodifiable([for (var i = 0; i < ordered.length; i++) _build(i + 1, ordered[i])]);
 }();

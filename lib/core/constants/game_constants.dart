@@ -1,5 +1,5 @@
 abstract final class GameConstants {
-  static const int totalLevels = 150;
+  static const int totalLevels = 650;
   static const int startingLives = 3;
   static const int hintsPerLevel = 3;
 
